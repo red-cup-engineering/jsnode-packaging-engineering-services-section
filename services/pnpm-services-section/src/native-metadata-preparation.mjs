@@ -6,7 +6,7 @@ import { constants } from 'node:fs';
 import { lstat, open, realpath } from 'node:fs/promises';
 import { isAbsolute, join, resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
-import semver from 'semver';
+import { normalizeNpmSemverVersion } from "@red-cup-engineering/npm-package-version-admission-service/semver-range";
 
 
 const namePattern = /^(?:@[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._-]*|[a-z0-9][a-z0-9._-]*)$/u;
@@ -65,7 +65,7 @@ export function projectNativeMetadataQuery({ name, selections, policy, canonical
   const url = registryURL(registry); absolute(directory); absolute(cacheDirectory);
   const retained = clone(selections), seen = new Set();
   for (const record of retained) {
-    if (!record || typeof record.name !== 'string' || record.name.length > 214 || !namePattern.test(record.name) || typeof record.version !== 'string' || record.version.length > 128 || semver.valid(record.version) === null || !/^[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/u.test(record.version)
+    if (!record || typeof record.name !== 'string' || record.name.length > 214 || !namePattern.test(record.name) || typeof record.version !== 'string' || record.version.length > 128 || normalizeNpmSemverVersion(record.version) === null || !/^[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/u.test(record.version)
       || record.registry !== registry || !supportedIntegrity(record.integrity)
       || record.explicitTarball !== undefined || record.revision !== undefined || record.resolution?.tarball !== undefined || record.resolution?.revision !== undefined)
       throw new TypeError('exact integrity-only canonical selections required; changed artifact fields need re-derivation');
@@ -172,7 +172,7 @@ function inspectRawNativeMetadataProfile(bytes, { name, selectedVersions }, abbr
   try { selectedVersions = boundedClone(selectedVersions, 4 * 1024 * 1024); } catch { return incomplete('bounded-input-required'); }
   if (!Buffer.isBuffer(bytes) || bytes.length > 64 * 1024 * 1024 || !Array.isArray(selectedVersions)
     || !selectedVersions.length || selectedVersions.length > 4096 || typeof name !== 'string' || name.length > 214 || !namePattern.test(name)
-    || selectedVersions.some(version => typeof version !== 'string' || version.length > 128 || semver.valid(version) === null)
+    || selectedVersions.some(version => typeof version !== 'string' || version.length > 128 || normalizeNpmSemverVersion(version) === null)
     || new Set(selectedVersions).size !== selectedVersions.length) return incomplete('bounded-input-required');
   try {
     const decoded = readRawMetadataIndex(bytes, name);

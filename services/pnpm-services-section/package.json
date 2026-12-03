@@ -5,7 +5,7 @@
   "type": "module",
   "private": false,
   "dependencies": {
-    "semver": "7.7.2",
+    "@red-cup-engineering/npm-package-version-admission-service": "0.2.5-dev.5",
     "@red-cup-engineering/signcell": "^0.18.0 || 0.18.1-dev.0",
     "@red-cup-engineering/semiotic-content-address-system": "^0.1.7 || 0.1.8-dev.0",
     "@red-cup-engineering/cryptographic-computer-data-engineering-services-section": "0.3.8-dev.0"
@@ -27,8 +27,12 @@
     "./native-store-assembly": "./src/native-store-assembly.mjs",
     "./native-provider-construction": "./src/native-provider-construction.mjs"
   },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
   "files": [
     "src",
+    "test/*.test.mjs",
     "README.md",
     "package.json",
     "native-metadata-preparation.spec.md",

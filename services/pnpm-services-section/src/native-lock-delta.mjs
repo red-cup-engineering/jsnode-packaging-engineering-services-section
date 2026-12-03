@@ -2,7 +2,7 @@ import { deepFreeze, isRecord } from "@red-cup-engineering/signcell/values";
 // Pure diagnostic comparison. No YAML parser, native operation, filesystem or
 // source/artifact/policy authority is supplied by this module.
 import {isDeepStrictEqual} from 'node:util';
-import semver from 'semver';
+import { isNpmSemver77Range, normalizeNpmSemverVersion } from "@red-cup-engineering/npm-package-version-admission-service/semver-range";
 
 const own=(v,k)=>Object.hasOwn(v,k);
 
@@ -45,7 +45,7 @@ function exactKeys(value,keys){
 }
 function packageSelection(value,name){
  exactKeys(value,['manifest','integrity']);const m=value.manifest;
- requireScope(isRecord(m)&&m.name===name&&typeof m.version==='string'&&m.version.length<=128&&versionPattern.test(m.version)&&semver.valid(m.version)!==null,'exact-selected-package-identity-required');
+ requireScope(isRecord(m)&&m.name===name&&typeof m.version==='string'&&m.version.length<=128&&versionPattern.test(m.version)&&normalizeNpmSemverVersion(m.version)!==null,'exact-selected-package-identity-required');
  const match=typeof value.integrity==='string'&&/^sha512-([A-Za-z0-9+/]+={0,2})$/u.exec(value.integrity);
  requireScope(Boolean(match)&&Buffer.from(match[1],'base64').length===64&&Buffer.from(match[1],'base64').toString('base64')===match[1],'canonical-selected-sha512-required');
  for(const field of ['engines','devEngines'])if(own(m,field))requireScope(isRecord(m[field])&&!own(m[field],'runtime')&&!own(m[field],'packageManager'),'selected-runtime-activation-unsupported');
@@ -202,7 +202,7 @@ export function inspectNativeRegistryLockProfile(input){
  if(unchanged&&value.profile!=='unchanged-registry-consumer')throw new TypeError('explicit unchanged registry consumer profile required');
  const result={kind:'pnpm.native-registry-lock-profile-diagnostic.v1',accepted:false,semanticComparisonOnly:true,
   nativeExecutionReceived:false,policyVerified:false,artifactVerificationReceived:false,installationReceived:false};
- const exactVersion=v=>typeof v==='string'&&v.length<=128&&versionPattern.test(v)&&semver.valid(v)!==null;
+ const exactVersion=v=>typeof v==='string'&&v.length<=128&&versionPattern.test(v)&&normalizeNpmSemverVersion(v)!==null;
  const validName=v=>typeof v==='string'&&v.length<=214&&namePattern.test(v);
  const fields=(v,allowed,reason)=>requireScope(isRecord(v)&&Object.keys(v).every(k=>allowed.includes(k)),reason);
  const integrity=v=>{const m=typeof v==='string'&&/^sha512-([A-Za-z0-9+/]+={0,2})$/u.exec(v);return Boolean(m)&&Buffer.from(m[1],'base64').length===64&&Buffer.from(m[1],'base64').toString('base64')===m[1];};
@@ -243,7 +243,7 @@ export function inspectNativeRegistryLockProfile(input){
    for(const field of ['cpu','os','libc'])if(own(pkg,field))requireScope(Array.isArray(pkg[field])&&pkg[field].every(v=>typeof v==='string'&&v.length>0),'unsupported-package-platform');
    if(own(pkg,'deprecated'))requireScope(typeof pkg.deprecated==='string','unsupported-package-deprecation');
    if(own(pkg,'hasBin'))requireScope(pkg.hasBin===true,'unsupported-package-bin-flag');
-   if(own(pkg,'peerDependencies')){requireScope(isRecord(pkg.peerDependencies),'unsupported-package-peer-map');for(const [name,range]of Object.entries(pkg.peerDependencies))requireScope(validName(name)&&typeof range==='string'&&semver.validRange(range)!==null,'unsupported-package-peer-range');}
+   if(own(pkg,'peerDependencies')){requireScope(isRecord(pkg.peerDependencies),'unsupported-package-peer-map');for(const [name,range]of Object.entries(pkg.peerDependencies))requireScope(validName(name)&&isNpmSemver77Range(range),'unsupported-package-peer-range');}
    if(own(pkg,'peerDependenciesMeta')){requireScope(isRecord(pkg.peerDependenciesMeta),'unsupported-package-peer-metadata');for(const [name,meta]of Object.entries(pkg.peerDependenciesMeta))requireScope(validName(name)&&own(pkg.peerDependencies??{},name)&&isRecord(meta)&&Object.keys(meta).length===1&&meta.optional===true,'unsupported-package-peer-metadata');}
   }
   let references=0;
@@ -273,7 +273,7 @@ export function inspectNativeRegistryLockProfile(input){
    requireScope(!Object.keys(packages).some(k=>k===newKey||k.startsWith(newKey+'('))&&!Object.keys(snapshots).some(k=>k===newKey||k.startsWith(newKey+'(')),'new-selected-key-already-present');
    for(const selected of prior?[prior,next]:[next])for(const field of ['dependencies','optionalDependencies','peerDependencies'])if(own(selected,field)){
     requireScope(isRecord(selected[field]),'selected-registry-dependency-map-required');
-    for(const [dependency,range]of Object.entries(selected[field]))requireScope(validName(dependency)&&typeof range==='string'&&semver.validRange(range)!==null,'selected-exotic-dependency-unsupported');
+    for(const [dependency,range]of Object.entries(selected[field]))requireScope(validName(dependency)&&isNpmSemver77Range(range),'selected-exotic-dependency-unsupported');
    }
    if(!prior){refuseExistingName(lock,name);additionPackage(next,change.next.integrity);}
    else{

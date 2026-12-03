@@ -4,7 +4,7 @@ import { isNonEmptyString } from "@red-cup-engineering/signcell/values";
  * This pure function does not authenticate caller-supplied JSON. Only the
  * original receiver may bind its result to an effective native policy. */
 import { isDeepStrictEqual } from 'node:util';
-import semver from 'semver';
+import { normalizeNpmSemverVersion } from "@red-cup-engineering/npm-package-version-admission-service/semver-range";
 
 
 /** Exact registry selections, independent of enumeration/object key order. */
@@ -20,7 +20,7 @@ export function dependencyClosureDigest(closure) {
 
 const sha = value => typeof value === 'string' && /^[a-f0-9]{40}(?:[a-f0-9]{24})?$/u.test(value);
 const integrity = value => typeof value === 'string' && /^sha512-[A-Za-z0-9+/]{86}==$/u.test(value);
-const exact = value => typeof value === 'string' && semver.valid(value) === value;
+const exact = value => typeof value === 'string' && normalizeNpmSemverVersion(value) === value;
 
 const no = reason => Object.freeze({ eligible: false, reason });
 
